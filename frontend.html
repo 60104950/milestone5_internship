@@ -1,0 +1,425 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>RAG Chat Interface</title>
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+        
+        body {
+            font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            min-height: 100vh;
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            padding: 20px;
+        }
+        
+        .container {
+            background: white;
+            border-radius: 15px;
+            box-shadow: 0 10px 40px rgba(0,0,0,0.2);
+            width: 100%;
+            max-width: 900px;
+            height: 90vh;
+            display: flex;
+            flex-direction: column;
+        }
+        
+        .header {
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            color: white;
+            padding: 20px;
+            border-radius: 15px 15px 0 0;
+        }
+        
+        .header h1 {
+            font-size: 24px;
+            margin-bottom: 10px;
+        }
+        
+        .session-info {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            font-size: 14px;
+            margin-top: 10px;
+        }
+        
+        .session-id {
+            background: rgba(255,255,255,0.2);
+            padding: 5px 10px;
+            border-radius: 5px;
+        }
+        
+        .controls {
+            padding: 15px 20px;
+            background: #f8f9fa;
+            border-bottom: 1px solid #e0e0e0;
+        }
+        
+        .upload-section {
+            display: flex;
+            gap: 10px;
+            margin-bottom: 10px;
+        }
+        
+        .upload-section input[type="text"] {
+            flex: 1;
+            padding: 8px;
+            border: 1px solid #ddd;
+            border-radius: 5px;
+            font-size: 14px;
+        }
+        
+        .btn {
+            padding: 8px 20px;
+            border: none;
+            border-radius: 5px;
+            cursor: pointer;
+            font-size: 14px;
+            font-weight: 600;
+            transition: all 0.3s;
+        }
+        
+        .btn-primary {
+            background: #667eea;
+            color: white;
+        }
+        
+        .btn-primary:hover {
+            background: #5568d3;
+            transform: translateY(-1px);
+        }
+        
+        .btn-secondary {
+            background: #6c757d;
+            color: white;
+        }
+        
+        .btn-secondary:hover {
+            background: #5a6268;
+        }
+        
+        .btn:disabled {
+            opacity: 0.6;
+            cursor: not-allowed;
+        }
+        
+        .chat-box {
+            flex: 1;
+            overflow-y: auto;
+            padding: 20px;
+            background: #ffffff;
+        }
+        
+        .message {
+            margin: 15px 0;
+            display: flex;
+            animation: slideIn 0.3s ease;
+        }
+        
+        @keyframes slideIn {
+            from {
+                opacity: 0;
+                transform: translateY(10px);
+            }
+            to {
+                opacity: 1;
+                transform: translateY(0);
+            }
+        }
+        
+        .message.user {
+            justify-content: flex-end;
+        }
+        
+        .message-content {
+            max-width: 70%;
+            padding: 12px 16px;
+            border-radius: 15px;
+            word-wrap: break-word;
+            line-height: 1.5;
+        }
+        
+        .message.user .message-content {
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            color: white;
+            border-bottom-right-radius: 5px;
+        }
+        
+        .message.assistant .message-content {
+            background: #f1f3f4;
+            color: #333;
+            border-bottom-left-radius: 5px;
+        }
+        
+        .input-area {
+            padding: 20px;
+            background: white;
+            border-top: 1px solid #e0e0e0;
+            border-radius: 0 0 15px 15px;
+        }
+        
+        .input-wrapper {
+            display: flex;
+            gap: 10px;
+        }
+        
+        #query {
+            flex: 1;
+            padding: 12px 16px;
+            border: 2px solid #e0e0e0;
+            border-radius: 25px;
+            font-size: 14px;
+            outline: none;
+            transition: border 0.3s;
+        }
+        
+        #query:focus {
+            border-color: #667eea;
+        }
+        
+        .btn-send {
+            padding: 12px 30px;
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            color: white;
+            border: none;
+            border-radius: 25px;
+            cursor: pointer;
+            font-weight: 600;
+            transition: all 0.3s;
+        }
+        
+        .btn-send:hover {
+            transform: translateY(-2px);
+            box-shadow: 0 5px 15px rgba(102, 126, 234, 0.4);
+        }
+        
+        .btn-send:disabled {
+            opacity: 0.6;
+            cursor: not-allowed;
+            transform: none;
+        }
+        
+        .loading {
+            display: none;
+            text-align: center;
+            padding: 10px;
+            color: #667eea;
+        }
+        
+        .loading.active {
+            display: block;
+        }
+        
+        .empty-state {
+            text-align: center;
+            color: #999;
+            padding: 50px 20px;
+        }
+        
+        .empty-state h2 {
+            font-size: 20px;
+            margin-bottom: 10px;
+        }
+        
+        .empty-state p {
+            font-size: 14px;
+        }
+        
+        .error-message {
+            background: #fee;
+            color: #c33;
+            padding: 10px;
+            border-radius: 5px;
+            margin: 10px 0;
+        }
+        
+        .success-message {
+            background: #efe;
+            color: #3c3;
+            padding: 10px;
+            border-radius: 5px;
+            margin: 10px 0;
+        }
+    </style>
+</head>
+<body>
+    <div class="container">
+        <div class="header">
+            <h1>🤖 RAG Chat System</h1>
+            <div class="session-info">
+                <span class="session-id">Session: <strong id="session-id">New Session</strong></span>
+                <button class="btn btn-secondary" onclick="newSession()">🔄 New Session</button>
+            </div>
+        </div>
+        
+        <div class="controls">
+            <div class="upload-section">
+                <input type="text" id="document-name" placeholder="Enter document name (e.g., sample_document.txt)" value="sample_document.txt">
+                <button class="btn btn-primary" onclick="indexDocument()" id="index-btn">📁 Index Document</button>
+            </div>
+            <div id="status-message"></div>
+        </div>
+        
+        <div class="chat-box" id="chat-box">
+            <div class="empty-state">
+                <h2>👋 Welcome to RAG Chat!</h2>
+                <p>Index a document above and start asking questions.</p>
+            </div>
+        </div>
+        
+        <div class="loading" id="loading">
+            <span>⏳ Thinking...</span>
+        </div>
+        
+        <div class="input-area">
+            <div class="input-wrapper">
+                <input 
+                    type="text" 
+                    id="query" 
+                    placeholder="Ask a question about your documents..." 
+                    onkeypress="if(event.key==='Enter' && !event.shiftKey) { event.preventDefault(); sendMessage(); }"
+                >
+                <button class="btn-send" onclick="sendMessage()" id="send-btn">Send ➤</button>
+            </div>
+        </div>
+    </div>
+
+    <script>
+        let sessionId = null;
+        const API_URL = 'http://localhost:8000';
+        
+        function showStatus(message, isError = false) {
+            const statusDiv = document.getElementById('status-message');
+            statusDiv.className = isError ? 'error-message' : 'success-message';
+            statusDiv.textContent = message;
+            setTimeout(() => {
+                statusDiv.textContent = '';
+                statusDiv.className = '';
+            }, 3000);
+        }
+        
+        async function indexDocument() {
+            const documentName = document.getElementById('document-name').value.trim();
+            if (!documentName) {
+                showStatus('Please enter a document name', true);
+                return;
+            }
+            
+            const indexBtn = document.getElementById('index-btn');
+            indexBtn.disabled = true;
+            indexBtn.textContent = '⏳ Indexing...';
+            
+            try {
+                const response = await fetch(`${API_URL}/index`, {
+                    method: 'POST',
+                    headers: {'Content-Type': 'application/json'},
+                    body: JSON.stringify({document_name: documentName})
+                });
+                
+                const data = await response.json();
+                
+                if (data.error) {
+                    showStatus(data.error, true);
+                } else {
+                    showStatus(data.message || 'Document indexed successfully!');
+                }
+            } catch (error) {
+                showStatus('Error connecting to server', true);
+                console.error(error);
+            } finally {
+                indexBtn.disabled = false;
+                indexBtn.textContent = '📁 Index Document';
+            }
+        }
+        
+        async function sendMessage() {
+            const queryInput = document.getElementById('query');
+            const query = queryInput.value.trim();
+            
+            if (!query) return;
+            
+            // Remove empty state
+            const emptyState = document.querySelector('.empty-state');
+            if (emptyState) emptyState.remove();
+            
+            // Add user message
+            addMessage('user', query);
+            queryInput.value = '';
+            
+            // Show loading
+            const loading = document.getElementById('loading');
+            const sendBtn = document.getElementById('send-btn');
+            loading.classList.add('active');
+            sendBtn.disabled = true;
+            queryInput.disabled = true;
+            
+            try {
+                const response = await fetch(`${API_URL}/chat`, {
+                    method: 'POST',
+                    headers: {'Content-Type': 'application/json'},
+                    body: JSON.stringify({
+                        session_id: sessionId,
+                        query: query
+                    })
+                });
+                
+                const data = await response.json();
+                sessionId = data.session_id;
+                document.getElementById('session-id').textContent = sessionId;
+                
+                // Add assistant message
+                addMessage('assistant', data.response.answer);
+                
+            } catch (error) {
+                addMessage('assistant', '❌ Error: Could not connect to server. Make sure the API is running.');
+                console.error(error);
+            } finally {
+                loading.classList.remove('active');
+                sendBtn.disabled = false;
+                queryInput.disabled = false;
+                queryInput.focus();
+            }
+        }
+        
+        function addMessage(role, content) {
+            const chatBox = document.getElementById('chat-box');
+            const messageDiv = document.createElement('div');
+            messageDiv.className = `message ${role}`;
+            
+            const contentDiv = document.createElement('div');
+            contentDiv.className = 'message-content';
+            contentDiv.textContent = content;
+            
+            messageDiv.appendChild(contentDiv);
+            chatBox.appendChild(messageDiv);
+            chatBox.scrollTop = chatBox.scrollHeight;
+        }
+        
+        function newSession() {
+            sessionId = null;
+            document.getElementById('session-id').textContent = 'New Session';
+            const chatBox = document.getElementById('chat-box');
+            chatBox.innerHTML = `
+                <div class="empty-state">
+                    <h2>👋 Welcome to RAG Chat!</h2>
+                    <p>Index a document above and start asking questions.</p>
+                </div>
+            `;
+        }
+        
+        // Focus on input on load
+        window.onload = () => {
+            document.getElementById('query').focus();
+        };
+    </script>
+</body>
+</html>
